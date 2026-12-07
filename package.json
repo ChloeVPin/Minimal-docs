@@ -1,0 +1,41 @@
+{
+  "name": "minimal-docs",
+  "version": "0.1.0",
+  "description": "A minimal README standard, and the skill that teaches every AI agent to follow it.",
+  "type": "module",
+  "bin": {
+    "minimal-docs": "bin/minimal-docs.mjs"
+  },
+  "files": [
+    "bin",
+    "lib",
+    "skills",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test",
+    "lint": "node --check bin/minimal-docs.mjs && node --check lib/install.mjs && node --check lib/targets.mjs && node --check lib/skill.mjs",
+    "prepublishOnly": "npm test"
+  },
+  "keywords": [
+    "agents",
+    "agent-skills",
+    "claude-code",
+    "codex",
+    "documentation",
+    "opencode",
+    "readme",
+    "skill",
+    "standard"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ChloeVPin/minimal-docs.git"
+  },
+  "homepage": "https://github.com/ChloeVPin/minimal-docs"
+}
