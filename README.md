@@ -7,17 +7,17 @@ A minimal README standard, and the skill that teaches every AI agent to follow i
 ## Install
 
 ```sh
-npx skills add ChloeVPin/minimal-docs
+npx skills add ChloeVPin/Minimal-docs
 ```
 
 Or use the bundled installer, which finds every agent on your machine:
 
 ```sh
-npx github:ChloeVPin/minimal-docs             # prints the plan, changes nothing
-npx github:ChloeVPin/minimal-docs install --yes
+npx minimal-docs             # prints the plan, changes nothing
+npx minimal-docs install --yes
 ```
 
-Use the GitHub form until `minimal-docs` is published on npm. The installer only copies the skill, never edits your instruction files, and uninstalls only what it wrote.
+The installer only copies the skill, never edits your instruction files, and uninstalls only what it wrote.
 
 ## Use
 

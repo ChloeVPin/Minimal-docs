@@ -1,6 +1,6 @@
 {
   "name": "minimal-docs",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "A minimal README standard, and the skill that teaches every AI agent to follow it.",
   "type": "module",
   "bin": {
@@ -35,7 +35,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/ChloeVPin/minimal-docs.git"
+    "url": "git+https://github.com/ChloeVPin/Minimal-docs.git"
   },
-  "homepage": "https://github.com/ChloeVPin/minimal-docs"
+  "homepage": "https://github.com/ChloeVPin/Minimal-docs"
 }
