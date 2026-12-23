@@ -1,7 +1,7 @@
 {
   "name": "minimal-docs",
-  "version": "0.1.1",
-  "description": "A minimal README standard, and the skill that teaches every AI agent to follow it.",
+  "version": "0.1.2",
+  "description": "A README standard, and a skill that teaches coding agents to follow it.",
   "type": "module",
   "bin": {
     "minimal-docs": "bin/minimal-docs.mjs"
