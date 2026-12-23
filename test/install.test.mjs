@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { applyTarget, applyUninstall, planTarget, planUninstall } from "../lib/install.mjs";
+import { applyTarget, applyUninstall, planTarget, planUninstall, readManifest } from "../lib/install.mjs";
 import { skill } from "../lib/skill.mjs";
 
 const BIN = new URL("../bin/minimal-docs.mjs", import.meta.url).pathname;
@@ -56,6 +56,79 @@ test("never overwrites a different existing skill", () => {
   const applied = applyTarget(planned, { skill, version: "0.1.0" });
   assert.equal(applied.status, "conflict");
   assert.equal(readFileSync(join(dir, "SKILL.md"), "utf8"), "someone else's skill\n");
+});
+
+test("updates an untouched older copy without --force", () => {
+  const home = fakeHome();
+  const t = target(home);
+  applyTarget(planTarget(t, { skill: "older skill\n" }), { skill: "older skill\n", version: "0.1.1" });
+  const planned = planTarget(t, { skill });
+  assert.equal(planned.status, "update");
+  assert.equal(planned.from, "0.1.1");
+  const applied = applyTarget(planned, { skill, version: "0.1.2" });
+  assert.equal(applied.status, "updated");
+  assert.equal(readFileSync(join(t.dir, "SKILL.md"), "utf8"), skill);
+  assert.equal(readManifest(t.dir).version, "0.1.2");
+  assert.equal(planTarget(t, { skill }).status, "unchanged");
+  assert.equal(planUninstall(t).status, "remove");
+});
+
+test("reports an edited copy as edited and leaves it alone", () => {
+  const home = fakeHome();
+  const t = target(home);
+  for (const installed of [skill, "older skill\n"]) {
+    applyTarget({ ...t, status: "install" }, { skill: installed, version: "0.1.1" });
+    writeFileSync(join(t.dir, "SKILL.md"), "my own edit\n");
+    const planned = planTarget(t, { skill });
+    assert.equal(planned.status, "modified");
+    assert.equal(applyTarget(planned, { skill, version: "0.1.2" }).status, "modified");
+    assert.equal(readFileSync(join(t.dir, "SKILL.md"), "utf8"), "my own edit\n");
+  }
+  const forced = applyTarget(planTarget(t, { skill, force: true }), { skill, version: "0.1.2" });
+  assert.equal(forced.status, "replaced");
+  assert.equal(readFileSync(join(forced.backup, "SKILL.md"), "utf8"), "my own edit\n");
+});
+
+test("reports a deleted copy as deleted, and --force puts it back", () => {
+  const home = fakeHome();
+  const t = target(home);
+  applyTarget(planTarget(t, { skill }), { skill, version: "0.1.1" });
+  rmSync(join(t.dir, "SKILL.md"));
+  const planned = planTarget(t, { skill });
+  assert.equal(planned.status, "missing");
+  assert.equal(applyTarget(planned, { skill, version: "0.1.2" }).status, "missing");
+  assert.ok(!existsSync(join(t.dir, "SKILL.md")));
+  assert.equal(applyTarget(planTarget(t, { skill, force: true }), { skill, version: "0.1.2" }).status, "replaced");
+  assert.equal(readFileSync(join(t.dir, "SKILL.md"), "utf8"), skill);
+});
+
+test("the CLI names updates, edits and deletions", () => {
+  const home = fakeHome();
+  mkdirSync(join(home, ".codex"));
+  for (const agent of ["agents", "claude", "codex"]) {
+    applyTarget(planTarget(target(home, agent), { skill: "older\n" }), { skill: "older\n", version: "0.1.1" });
+  }
+  writeFileSync(join(target(home, "claude").dir, "SKILL.md"), "my own edit\n");
+  rmSync(join(target(home, "codex").dir, "SKILL.md"));
+
+  const status = run(["status", "--home", home]);
+  assert.match(status, /\.agents\/skills\/minimal-docs  installed, update available \(0\.1\.1 to /);
+  assert.match(status, /\.claude\/skills\/minimal-docs  edited since install/);
+  assert.match(status, /\.codex\/skills\/minimal-docs  SKILL\.md deleted since install/);
+
+  assert.throws(() => run(["install", "--yes", "--home", home]), (error) => {
+    assert.equal(error.status, 1);
+    assert.match(error.stdout, /\.agents\/skills\/minimal-docs  updated/);
+    assert.match(error.stdout, /\.claude\/skills\/minimal-docs  edited since install, left alone/);
+    assert.match(error.stdout, /\.codex\/skills\/minimal-docs  SKILL\.md deleted since install, left alone/);
+    return true;
+  });
+  assert.equal(readFileSync(join(target(home, "agents").dir, "SKILL.md"), "utf8"), skill);
+});
+
+test("the skill description is a quoted string, so its header is valid YAML", () => {
+  const line = skill.split("\n").find((l) => l.startsWith("description: "));
+  assert.equal(typeof JSON.parse(line.slice("description: ".length)), "string");
 });
 
 test("--force backs up instead of deleting", () => {

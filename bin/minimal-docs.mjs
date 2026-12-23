@@ -9,19 +9,23 @@ const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url),
 
 const USAGE = `minimal-docs ${pkg.version}
 
-A minimal README standard, and the skill that teaches every AI agent to follow it.
+A README standard, and a skill that teaches coding agents to follow it.
 
 Usage
-  minimal-docs [install] [options]   Install the skill for every agent on this machine
-  minimal-docs uninstall [options]   Remove only what this tool installed
-  minimal-docs status [options]      Show what is installed where
-  minimal-docs print                Print the skill to stdout
+  npx minimal-docs [install] [options]   Install or update the skill
+  npx minimal-docs uninstall [options]   Remove only what this tool installed
+  npx minimal-docs status [options]      Show what is installed where
+  npx minimal-docs print                 Print the skill to stdout
+
+It looks for ~/.agents, ~/.claude, ~/.codex and ~/.config/opencode, and uses
+the ones that exist.
 
 Options
   -y, --yes        Make changes. Without it, a plan is printed and nothing changes
       --dry-run    Print the plan, change nothing
       --json       Machine-readable output
-      --force      Back up and replace an existing, different minimal-docs skill
+      --force      Back up and replace a copy that was edited, deleted, or not
+                   installed by this tool
       --project    Use the current project instead of this machine
       --global     Use this machine (default)
       --home DIR   Read agent folders from DIR instead of $HOME (for tests)
@@ -35,6 +39,7 @@ Exit codes
 `;
 
 const COMMANDS = new Set(["install", "uninstall", "status", "print", "help"]);
+const SKIPPED = new Set(["conflict", "modified", "missing", "failed"]);
 
 function parse(argv) {
   const flags = { yes: false, dryRun: false, json: false, force: false, scope: "global", home: homedir() };
@@ -71,6 +76,9 @@ function statusMark(status) {
       return "+";
     case "unchanged":
       return "=";
+    case "updated":
+    case "update":
+    case "would-update":
     case "replaced":
     case "replace":
     case "would-replace":
@@ -81,6 +89,8 @@ function statusMark(status) {
     case "conflict":
     case "foreign":
     case "modified":
+    case "missing":
+    case "failed":
       return "!";
     default:
       return ".";
@@ -94,8 +104,12 @@ function statusLabel(status) {
       return "not installed";
     case "unchanged":
       return "already installed";
+    case "update":
+    case "would-update":
+      return "would update";
+    case "updated":
+      return "updated";
     case "conflict":
-      return "exists and differs, left alone; --force backs it up and replaces it";
     case "replace":
     case "would-replace":
       return "would back up and replace";
@@ -106,7 +120,7 @@ function statusLabel(status) {
     case "modified":
       return "edited since install, left alone";
     case "missing":
-      return "manifest found but SKILL.md is gone";
+      return "SKILL.md deleted since install, left alone";
     case "remove":
       return "to be removed";
     case "removed":
@@ -135,7 +149,10 @@ function printPlan(entries, { home, title, footer }) {
   }
   console.log(`${title}:`);
   for (const entry of entries) {
-    const suffix = entry.backup ? ` (backup: ${display(entry.backup, home)})` : "";
+    let suffix = "";
+    if (entry.from) suffix = ` (${entry.from} to ${pkg.version})`;
+    if (entry.backup) suffix = ` (backup: ${display(entry.backup, home)})`;
+    if (entry.error) suffix = `: ${entry.error}`;
     console.log(`  ${statusMark(entry.status)} ${display(entry.dir, home)}  ${statusLabel(entry.status)}${suffix}`);
   }
   if (footer) {
@@ -155,41 +172,43 @@ function targets(flags) {
 async function install(flags) {
   const found = targets(flags);
   const planned = found.map((t) => planTarget(t, { skill, force: flags.force }));
-  const conflicts = planned.filter((p) => p.status === "conflict");
+  const skipped = planned.filter((p) => SKIPPED.has(p.status));
 
-  const preview = planned.map((p) => ({ ...p, status: p.status === "install" ? "would-install" : p.status === "replace" ? "would-replace" : p.status }));
+  const preview = planned.map((p) => ({ ...p, status: ["install", "update", "replace"].includes(p.status) ? `would-${p.status}` : p.status }));
 
   if (flags.dryRun || !flags.yes) {
     if (flags.json) {
-      emitJson({ ok: conflicts.length === 0, command: "install", dryRun: true, changed: false, targets: preview });
+      emitJson({ ok: skipped.length === 0, command: "install", dryRun: true, changed: false, targets: preview });
     } else {
       printPlan(preview, {
         home: flags.home,
         title: `Would install the minimal-docs skill in ${preview.length} location${preview.length === 1 ? "" : "s"}`,
-        footer: conflicts.length > 0
+        footer: skipped.length > 0
           ? "Resolve the skipped locations, or pass --force to back them up and replace them. Nothing changed."
           : "Nothing changed. Re-run with --yes to install."
       });
     }
-    process.exit(conflicts.length > 0 ? 1 : 0);
+    process.exit(skipped.length > 0 ? 1 : 0);
   }
 
   const applied = planned.map((p) => {
     try {
       return applyTarget(p, { skill, version: pkg.version });
     } catch (error) {
-      return { ...p, status: "conflict", error: error.message };
+      return { ...p, status: "failed", error: error.message };
     }
   });
 
-  const failed = applied.some((p) => p.status === "conflict" || p.error);
+  const failed = applied.some((p) => SKIPPED.has(p.status));
   if (flags.json) {
-    emitJson({ ok: !failed, command: "install", dryRun: false, changed: applied.some((p) => p.status === "installed" || p.status === "replaced"), targets: applied });
+    emitJson({ ok: !failed, command: "install", dryRun: false, changed: applied.some((p) => ["installed", "updated", "replaced"].includes(p.status)), targets: applied });
   } else {
     printPlan(applied, {
       home: flags.home,
-      title: `Installed the minimal-docs skill in ${applied.length} location${applied.length === 1 ? "" : "s"}`,
-      footer: "No instruction files were touched. Agents pick the skill up from their skills folder."
+      title: `Checked the minimal-docs skill in ${applied.length} location${applied.length === 1 ? "" : "s"}`,
+      footer: failed
+        ? "Some locations were skipped. --force backs up and replaces the ones left alone."
+        : "No instruction files were touched. Agents pick the skill up from their skills folder."
     });
   }
   process.exit(failed ? 1 : 0);
@@ -233,6 +252,15 @@ function uninstall(flags) {
   process.exit(incomplete ? 1 : 0);
 }
 
+const STATES = {
+  install: "not installed",
+  unchanged: "installed",
+  update: "installed, update available",
+  modified: "edited since install",
+  missing: "SKILL.md deleted since install",
+  conflict: "not installed by this tool"
+};
+
 function status(flags) {
   const found = targets(flags);
   const planned = found.map((t) => planTarget(t, { skill, force: false }));
@@ -243,8 +271,8 @@ function status(flags) {
     console.log("");
     if (planned.length === 0) console.log("No agent homes found.");
     for (const entry of planned) {
-      const state = entry.status === "unchanged" ? "installed" : entry.status === "install" ? "not installed" : "exists and differs";
-      console.log(`  ${statusMark(entry.status)} ${display(entry.dir, flags.home)}  ${state}`);
+      const versions = entry.from ? ` (${entry.from} to ${pkg.version})` : "";
+      console.log(`  ${statusMark(entry.status)} ${display(entry.dir, flags.home)}  ${STATES[entry.status]}${versions}`);
     }
   }
   process.exit(0);
@@ -256,7 +284,7 @@ async function main() {
     parsed = parse(process.argv.slice(2));
   } catch (error) {
     console.error(`minimal-docs: ${error.message}`);
-    console.error("Run minimal-docs --help for usage.");
+    console.error("Run npx minimal-docs --help for usage.");
     process.exit(2);
   }
   const { command, flags } = parsed;
