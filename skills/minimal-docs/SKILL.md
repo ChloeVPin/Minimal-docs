@@ -1,6 +1,6 @@
 ---
 name: minimal-docs
-description: Write and restyle repository docs in Chloe's minimal house style: a small image, a title, one plain sentence, only real quick-start commands, one example, and a links line. Use whenever creating, editing, reviewing, or auditing a README, docs index, or any repository documentation; when setting up a new repository; or when docs feel long, stale, marketing-heavy, or inconsistent, even if the user doesn't say "minimal" or name this skill.
+description: "Write and restyle repository docs in Chloe's minimal house style: a small image, a title, one plain sentence, only real quick-start commands, one example, and a links line. Use whenever creating, editing, reviewing, or auditing a README, docs index, or any repository documentation; when setting up a new repository; or when docs feel long, stale, marketing-heavy, or inconsistent, even if the user doesn't say \"minimal\" or name this skill."
 ---
 
 # Minimal docs
