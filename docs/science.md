@@ -24,7 +24,7 @@ The common case is a README that explains *what* and *how* and skips *why* and *
 
 ## 2. People scan
 
-Web readers do not read top to bottom. They scan in an F-shaped pattern: headings, first words of lines, links. Nielsen Norman Group described this in 1997 and again in 2006, and it has held up since.
+Web readers do not read top to bottom. They scan in an F-shaped pattern: headings, first words of lines, links. Nielsen Norman Group described this in 2006, and its follow-up study in 2017 found the same pattern on desktop and mobile.
 
 The implication for a README is not "write less" exactly. It is "put something worth scanning at the top": a title, one sentence, one command. A wall of features before the install command is invisible, even when it is good.
 
@@ -57,7 +57,7 @@ If you run that study, or you have a README that contradicts this, open an issue
 ## Sources
 
 1. Prana, G. A. A., Treude, C., Thung, F., Atapattu, T., Lo, D. *Categorizing the Content of GitHub README Files.* Empirical Software Engineering 24, 1293-1327 (2019). [doi:10.1007/s10664-018-9660-3](https://doi.org/10.1007/s10664-018-9660-3) · [arXiv:1802.06997](https://arxiv.org/abs/1802.06997)
-2. Nielsen, J. *F-Shaped Pattern For Reading Web Content.* Nielsen Norman Group (2006). [nngroup.com](https://www.nngroup.com/articles/f-shaped-pattern-reading-web-content/)
+2. Nielsen, J. *F-Shaped Pattern For Reading Web Content (Original Study).* Nielsen Norman Group (2006). [nngroup.com](https://www.nngroup.com/articles/f-shaped-pattern-reading-web-content-discovered/) · Follow-up: Pernice, K. (2017). [nngroup.com](https://www.nngroup.com/articles/f-shaped-pattern-reading-web-content/)
 3. Nielsen, J. *Progressive Disclosure.* Nielsen Norman Group (2006). [nngroup.com](https://www.nngroup.com/articles/progressive-disclosure/)
 4. Google for Developers. *Organizing large documents: disclose information progressively.* Technical Writing course. [developers.google.com](https://developers.google.com/tech-writing/two/large-docs)
 5. *Non-Linear Software Documentation with Interactive Code Examples* (the Casdoc study). ACM Transactions on Software Engineering and Methodology (2025). [doi:10.1145/3702976](https://doi.org/10.1145/3702976)
